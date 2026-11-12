@@ -1,0 +1,23 @@
+.portal-header { background: #fff; border-bottom: 1px solid var(--pr-border); }
+.portal-header__inner { max-width: 1000px; margin: 0 auto; display: flex; align-items: center; gap: 24px; padding: 12px 16px; }
+.portal-brand { font-weight: 700; color: var(--pr-primary); text-decoration: none; }
+.portal-nav { display: flex; gap: 4px; flex: 1; }
+.portal-nav a { padding: 6px 12px; border-radius: 6px; text-decoration: none; color: var(--pr-text); }
+.portal-nav a.active { background: #e4eefb; color: var(--pr-primary); font-weight: 600; }
+.portal-user { display: flex; gap: 10px; align-items: center; font-size: 0.9rem; }
+.portal-main { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+.portal-main h1 { font-size: 1.5rem; margin-top: 0; }
+.muted { color: var(--pr-muted); }
+.center { text-align: center; }
+.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.login__card { width: 380px; background: #fff; border: 1px solid var(--pr-border); border-radius: 10px; padding: 28px; }
+.login__card h1 { margin-top: 0; font-size: 1.4rem; }
+.hours-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.hours-grid input { width: 100%; }
+.dl { display: grid; grid-template-columns: 180px 1fr; gap: 6px 16px; margin: 0; }
+.dl dt { color: var(--pr-muted); }
+.dl dd { margin: 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.payslip .total td { font-weight: 700; border-top: 2px solid var(--pr-text); }
+.print-only { display: none; }
+@media print { .print-only { display: block; } .portal-header { display: none; } }
