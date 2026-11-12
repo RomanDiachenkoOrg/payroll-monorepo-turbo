@@ -1,0 +1,190 @@
+// Payroll API data model (SQLite for local development).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         String // ADMIN | MANAGER | EMPLOYEE
+  active       Boolean    @default(true)
+  employeeId   Int?       @unique
+  employee     Employee?  @relation(fields: [employeeId], references: [id])
+  departmentId Int?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  decisions    Timesheet[] @relation("TimesheetDecider")
+}
+
+model Department {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique
+  code        String     @unique
+  managerName String?
+  createdAt   DateTime   @default(now())
+  employees   Employee[]
+  users       User[]
+}
+
+model Employee {
+  id              Int             @id @default(autoincrement())
+  firstName       String
+  lastName        String
+  email           String          @unique
+  phone           String?
+  address         String?
+  title           String
+  departmentId    Int
+  department      Department      @relation(fields: [departmentId], references: [id])
+  payType         String // SALARIED | HOURLY
+  annualSalary    Float?
+  hourlyRate      Float?
+  pensionOptIn    Boolean         @default(false)
+  hireDate        String // YYYY-MM-DD
+  status          String          @default("ACTIVE") // ACTIVE | INACTIVE
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  user            User?
+  salaryHistory   SalaryHistory[]
+  timesheets      Timesheet[]
+  payslips        Payslip[]
+  deductions      EmployeeDeduction[]
+
+  @@index([departmentId])
+  @@index([status])
+}
+
+model SalaryHistory {
+  id            Int      @id @default(autoincrement())
+  employeeId    Int
+  employee      Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  effectiveDate String
+  annualSalary  Float?
+  hourlyRate    Float?
+  reason        String
+  createdAt     DateTime @default(now())
+
+  @@index([employeeId])
+}
+
+model DeductionType {
+  id          Int                 @id @default(autoincrement())
+  code        String              @unique
+  name        String
+  description String?
+  defaultAmount Float             @default(0)
+  active      Boolean             @default(true)
+  employees   EmployeeDeduction[]
+}
+
+model EmployeeDeduction {
+  id              Int           @id @default(autoincrement())
+  employeeId      Int
+  employee        Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  deductionTypeId Int
+  deductionType   DeductionType @relation(fields: [deductionTypeId], references: [id])
+  amount          Float
+
+  @@unique([employeeId, deductionTypeId])
+}
+
+model Timesheet {
+  id           Int              @id @default(autoincrement())
+  employeeId   Int
+  employee     Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  weekStart    String // Monday, YYYY-MM-DD
+  status       String           @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | REJECTED
+  notes        String?
+  rejectReason String?
+  submittedAt  DateTime?
+  decidedAt    DateTime?
+  decidedById  Int?
+  decidedBy    User?            @relation("TimesheetDecider", fields: [decidedById], references: [id])
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  entries      TimesheetEntry[]
+
+  @@unique([employeeId, weekStart])
+  @@index([status])
+}
+
+model TimesheetEntry {
+  id          Int       @id @default(autoincrement())
+  timesheetId Int
+  timesheet   Timesheet @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+  dayIndex    Int // 0 = Monday ... 6 = Sunday
+  hours       Float
+
+  @@unique([timesheetId, dayIndex])
+}
+
+model PayRun {
+  id          Int       @id @default(autoincrement())
+  periodStart String
+  periodEnd   String
+  payDate     String
+  status      String    @default("DRAFT") // DRAFT | CALCULATED | APPROVED | PAID
+  totalGross  Float     @default(0)
+  totalNet    Float     @default(0)
+  createdAt   DateTime  @default(now())
+  calculatedAt DateTime?
+  approvedAt  DateTime?
+  paidAt      DateTime?
+  payslips    Payslip[]
+}
+
+model Payslip {
+  id            Int      @id @default(autoincrement())
+  payRunId      Int
+  payRun        PayRun   @relation(fields: [payRunId], references: [id], onDelete: Cascade)
+  employeeId    Int
+  employee      Employee @relation(fields: [employeeId], references: [id])
+  payType       String
+  regularHours  Float    @default(0)
+  overtimeHours Float    @default(0)
+  gross         Float
+  tax           Float
+  social        Float
+  pension       Float
+  other         Float
+  net           Float
+  createdAt     DateTime @default(now())
+
+  @@unique([payRunId, employeeId])
+}
+
+model TaxBracket {
+  id        Int    @id @default(autoincrement())
+  sortOrder Int
+  lower     Float
+  upper     Float?
+  rate      Float
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  userEmail String
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([entity])
+  @@index([createdAt])
+}
