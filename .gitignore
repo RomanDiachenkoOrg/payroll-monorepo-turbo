@@ -13,3 +13,6 @@ coverage/
 .idea/
 next-env.d.ts
 *.tsbuildinfo
+
+# qualinaut: local state and secrets
+.qlt/
